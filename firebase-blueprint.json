@@ -1,0 +1,118 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Platform user profile",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "plan": { "type": "string", "enum": ["free", "pro", "enterprise"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Competitor": {
+      "title": "Competitor",
+      "description": "A competitor being monitored",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "name": { "type": "string" },
+        "website": { "type": "string" },
+        "threatLevel": { "type": "string", "enum": ["Low", "Medium", "High", "Critical"] },
+        "lastScannedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "website"]
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "Detected competitor activity",
+      "type": "object",
+      "properties": {
+        "competitorId": { "type": "string" },
+        "competitorName": { "type": "string" },
+        "type": { "type": "string" },
+        "description": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "impact": { "type": "string" },
+        "severity": { "type": "string" },
+        "scanId": { "type": "string" }
+      }
+    },
+    "Scan": {
+      "title": "Scan",
+      "description": "AI Scan results",
+      "type": "object",
+      "properties": {
+        "competitorId": { "type": "string" },
+        "competitorName": { "type": "string" },
+        "scoutData": { "type": "string" },
+        "analysis": { "type": "string" },
+        "prediction": { "type": "string" },
+        "strategy": { "type": "string" },
+        "marketingCopy": { "type": "object" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "ownerId": { "type": "string" }
+      }
+    },
+    "Strategy": {
+      "title": "Strategy",
+      "description": "AI Generated Strategy",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "type": { "type": "string" },
+        "description": { "type": "string" },
+        "steps": { "type": "array", "items": { "type": "string" } },
+        "reasoning": { "type": "string" },
+        "priority": { "type": "string" },
+        "expectedOutcome": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "ownerId": { "type": "string" }
+      }
+    },
+    "Campaign": {
+      "title": "Campaign",
+      "description": "Marketing Campaign",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "objective": { "type": "string" },
+        "targetAudience": { "type": "string" },
+        "tone": { "type": "string" },
+        "status": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "ownerId": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/competitors/{competitorId}": {
+      "schema": "Competitor",
+      "description": "Competitors monitored by users"
+    },
+    "/activities/{activityId}": {
+      "schema": "Activity",
+      "description": "Activity logs"
+    },
+    "/scans/{scanId}": {
+      "schema": "Scan",
+      "description": "AI Scan results"
+    },
+    "/strategies/{strategyId}": {
+      "schema": "Strategy",
+      "description": "AI Generated Strategies"
+    },
+    "/campaigns/{campaignId}": {
+      "schema": "Campaign",
+      "description": "Marketing Campaigns"
+    }
+  }
+}

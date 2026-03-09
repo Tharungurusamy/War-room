@@ -1,0 +1,145 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId} (Firebase Auth UID)
+    // Fields:
+    //   - uid: string (required)
+    //   - email: string (required, email format)
+    //   - displayName: string (optional)
+    //   - plan: string (optional, enum: ['free', 'pro', 'enterprise'])
+    //   - createdAt: timestamp (optional)
+    //
+    // Collection: competitors
+    // Document ID: {competitorId}
+    // Fields:
+    //   - ownerId: string (required, matches creator's UID)
+    //   - name: string (required, < 100 chars)
+    //   - website: string (required, URL format)
+    //   - threatLevel: string (optional, enum: ['Low', 'Medium', 'High', 'Critical'])
+    //   - lastScannedAt: timestamp (optional)
+    //
+    // Collection: activities
+    // Fields:
+    //   - ownerId: string (required)
+    //   - competitorId: string
+    //   - type: string
+    //   - description: string
+    //   - timestamp: timestamp
+    //
+    // Collection: scans
+    // Fields:
+    //   - ownerId: string (required)
+    //   - competitorId: string
+    //   - timestamp: timestamp
+    //
+    // Collection: strategies
+    // Fields:
+    //   - ownerId: string (required)
+    //   - title: string
+    //   - timestamp: timestamp
+    //
+    // Collection: campaigns
+    // Fields:
+    //   - ownerId: string (required)
+    //   - name: string
+    //   - timestamp: timestamp
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.ownerId;
+    }
+
+    function isRecent() {
+      return request.time > resource.data.timestamp - duration.value(5, 'm');
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "tharungurusamy2006@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email']) &&
+             data.uid == request.auth.uid &&
+             isValidEmail(data.email);
+    }
+
+    function isValidCompetitor(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'website']) &&
+             data.ownerId == request.auth.uid &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.website is string && data.website.size() < 500;
+    }
+
+    function hasOwnerId() {
+      return request.resource.data.ownerId == request.auth.uid;
+    }
+
+    // User Profiles
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && 
+                      (request.resource.data.role == resource.data.role || isAdmin());
+    }
+
+    // Competitors
+    match /competitors/{competitorId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && isValidCompetitor(request.resource.data);
+      allow update: if isDocOwner() && isValidCompetitor(request.resource.data);
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    // Activities
+    match /activities/{activityId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && hasOwnerId();
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    // Scans
+    match /scans/{scanId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && hasOwnerId();
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    // Strategies
+    match /strategies/{strategyId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && hasOwnerId();
+      allow update: if isDocOwner() && hasOwnerId();
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    // Campaigns
+    match /campaigns/{campaignId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && hasOwnerId();
+      allow update: if isDocOwner() && hasOwnerId();
+      allow delete: if isDocOwner() || isAdmin();
+    }
+  }
+}
